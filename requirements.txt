@@ -1,0 +1,3 @@
+streamlit
+pandas
+    * (Optional) คุณสามารถใช้บริการ **Streamlit Cloud** ผูกกับ GitHub เพื่อให้คนอื่นเข้าใช้งานผ่านเว็บได้จริงๆ ฟรีครับ
