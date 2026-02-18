@@ -11,7 +11,7 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# --- 2. CUSTOM CSS (THEME: VIVID LUXURY) ---
+# --- 2. CUSTOM CSS (THEME: VIVID LUXURY - Fixed for Deployment) ---
 def local_css():
     st.markdown("""
     <style>
@@ -28,7 +28,7 @@ def local_css():
             text-shadow: 0px 0px 10px rgba(212, 175, 55, 0.3);
         }
         
-        /* Inputs */
+        /* Inputs - Fix text color for visibility */
         .stTextInput > div > div > input, .stTextArea > div > div > textarea {
             background-color: #1E293B;
             color: #ffffff;
@@ -36,13 +36,10 @@ def local_css():
             border-radius: 10px;
         }
         
-        /* Cards (Items) */
-        div.css-1r6slb0 {
-            background: rgba(30, 41, 59, 0.7);
-            border: 1px solid #D4AF37;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-            border-radius: 15px;
-            backdrop-filter: blur(10px);
+        /* Selectbox Fix */
+        div[data-baseweb="select"] > div {
+            background-color: #1E293B;
+            color: white;
         }
         
         /* Buttons */
@@ -53,10 +50,11 @@ def local_css():
             border: none;
             border-radius: 25px;
             padding: 0.5rem 2rem;
+            width: 100%;
             transition: all 0.3s ease;
         }
         .stButton > button:hover {
-            transform: scale(1.05);
+            transform: scale(1.02);
             box-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
         }
 
@@ -70,18 +68,34 @@ def local_css():
         .badge-lost {
             background-color: #EF4444;
             color: white;
-            padding: 4px 8px;
+            padding: 4px 12px;
             border-radius: 12px;
             font-size: 0.8em;
             font-weight: bold;
+            display: inline-block;
         }
         .badge-found {
             background-color: #10B981;
             color: white;
-            padding: 4px 8px;
+            padding: 4px 12px;
             border-radius: 12px;
             font-size: 0.8em;
             font-weight: bold;
+            display: inline-block;
+        }
+
+        /* Card Container */
+        .card-container {
+            background-color: #1E293B;
+            border: 1px solid #D4AF37;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            transition: transform 0.2s;
+        }
+        .card-container:hover {
+            border-color: #F59E0B;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
         }
     </style>
     """, unsafe_allow_html=True)
@@ -137,7 +151,8 @@ def main():
     # Header Section
     col1, col2 = st.columns([1, 4])
     with col1:
-        st.image("https://cdn-icons-png.flaticon.com/512/6146/6146687.png", width=100) # Free Icon
+        # ใช้ Emoji แทนรูปภาพ External เพื่อความรวดเร็วและลด Error
+        st.markdown("<div style='font-size: 80px; text-align: center;'>💎</div>", unsafe_allow_html=True)
     with col2:
         st.title("LuxeFinder")
         st.markdown("<h3 style='color: #94A3B8 !important;'>ศูนย์รวมแจ้งของหาย-เก็บได้ ระดับพรีเมียม</h3>", unsafe_allow_html=True)
@@ -168,24 +183,34 @@ def main():
                 df = df[df['type'] == filter_type]
             
             if search_query:
-                df = df[df['item_name'].str.contains(search_query, case=False) | df['location'].str.contains(search_query, case=False)]
+                try:
+                    df = df[df['item_name'].str.contains(search_query, case=False) | df['location'].str.contains(search_query, case=False)]
+                except Exception as e:
+                    st.error("เกิดข้อผิดพลาดในการค้นหา")
 
             # Card Display
             for index, row in df.iterrows():
-                # Card Container
-                with st.container():
-                    st.markdown(f"""
-                    <div style="background-color: #1E293B; border: 1px solid #D4AF37; padding: 20px; border-radius: 15px; margin-bottom: 20px;">
-                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                            <h3 style="margin: 0; color: white !important;">{row['item_name']}</h3>
-                            <span class="{'badge-lost' if 'หาย' in row['type'] else 'badge-found'}">{row['type']}</span>
+                badge_class = "badge-lost" if "หาย" in row['type'] else "badge-found"
+                
+                # Card HTML Structure
+                st.markdown(f"""
+                <div class="card-container">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <h3 style="margin: 0; color: white !important; font-size: 1.3em;">{row['item_name']}</h3>
+                            <p style="color: #94A3B8; font-size: 0.9em; margin-top: 5px;">📍 {row['location']} | 📅 {row['date']}</p>
                         </div>
-                        <p style="color: #94A3B8; font-size: 0.9em;">📅 {row['date']} | 📍 {row['location']}</p>
-                        <p style="color: #E2E8F0; font-size: 1.1em; margin: 10px 0;">{row['description']}</p>
-                        <hr style="border-color: #334155;">
-                        <p style="color: #D4AF37; font-weight: bold;">📞 ติดต่อ: {row['contact']}</p>
+                        <span class="{badge_class}">{row['type']}</span>
                     </div>
-                    """, unsafe_allow_html=True)
+                    <div style="background: rgba(0,0,0,0.2); padding: 10px; border-radius: 8px; margin: 10px 0;">
+                        <p style="color: #E2E8F0; margin: 0;">{row['description']}</p>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+                        <span style="color: #64748B; font-size: 0.8em;">Category: {row['category']}</span>
+                        <span style="color: #D4AF37; font-weight: bold;">📞 {row['contact']}</span>
+                    </div>
+                </div>
+                """, unsafe_allow_html=True)
         else:
             st.info("ยังไม่มีข้อมูลในระบบ")
 
@@ -193,32 +218,40 @@ def main():
     elif menu == "แจ้งของหาย":
         st.subheader("🚨 แจ้งของหาย (Report Lost)")
         with st.form("lost_form"):
-            name = st.text_input("ชื่อของที่หาย")
-            category = st.selectbox("หมวดหมู่", ["อิเล็กทรอนิกส์", "เอกสาร/บัตร", "กระเป๋า", "กุญแจ", "สัตว์เลี้ยง", "อื่นๆ"])
-            desc = st.text_area("รายละเอียด (ตำหนิ, ลักษณะพิเศษ)")
-            loc = st.text_input("สถานที่หาย")
-            contact = st.text_input("เบอร์โทร/Line ติดต่อกลับ")
+            col_a, col_b = st.columns(2)
+            with col_a:
+                name = st.text_input("ชื่อของที่หาย")
+                category = st.selectbox("หมวดหมู่", ["อิเล็กทรอนิกส์", "เอกสาร/บัตร", "กระเป๋า", "กุญแจ", "สัตว์เลี้ยง", "เครื่องประดับ", "อื่นๆ"])
+            with col_b:
+                loc = st.text_input("สถานที่หาย (ระบุให้ชัดเจน)")
+                contact = st.text_input("เบอร์โทร/Line (สำหรับติดต่อกลับ)")
             
-            submitted = st.form_submit_button("ส่งข้อมูล")
+            desc = st.text_area("รายละเอียด (สี, ตำหนิ, ลักษณะพิเศษ)")
+            
+            submitted = st.form_submit_button("บันทึกแจ้งของหาย")
             if submitted:
-                if name and contact:
+                if name and contact and loc:
                     add_item("ของหาย (Lost)", name, category, desc, loc, contact)
-                    st.success("บันทึกข้อมูลเรียบร้อยแล้ว!")
+                    st.success("บันทึกข้อมูลเรียบร้อยแล้ว! ข้อมูลจะปรากฏที่หน้าแรก")
                 else:
-                    st.error("กรุณากรอกชื่อของและข้อมูลติดต่อ")
+                    st.error("กรุณากรอกชื่อของ, สถานที่ และข้อมูลติดต่อ")
 
     # --- PAGE: REPORT FOUND ---
     elif menu == "แจ้งเจอของ":
         st.subheader("🎁 แจ้งเจอของ (Report Found)")
-        st.markdown("ขอบคุณที่คุณเป็นพลเมืองดี!")
+        st.info("ขอบคุณที่คุณเป็นพลเมืองดี! ข้อมูลของคุณจะช่วยส่งของคืนเจ้าของ")
         with st.form("found_form"):
-            name = st.text_input("สิ่งของที่เก็บได้")
-            category = st.selectbox("หมวดหมู่", ["อิเล็กทรอนิกส์", "เอกสาร/บัตร", "กระเป๋า", "กุญแจ", "สัตว์เลี้ยง", "อื่นๆ"])
-            desc = st.text_area("รายละเอียดสภาพของ")
-            loc = st.text_input("สถานที่เก็บได้")
-            contact = st.text_input("ช่องทางติดต่อคืนของ")
+            col_a, col_b = st.columns(2)
+            with col_a:
+                name = st.text_input("สิ่งของที่เก็บได้")
+                category = st.selectbox("หมวดหมู่", ["อิเล็กทรอนิกส์", "เอกสาร/บัตร", "กระเป๋า", "กุญแจ", "สัตว์เลี้ยง", "เครื่องประดับ", "อื่นๆ"])
+            with col_b:
+                loc = st.text_input("สถานที่เก็บได้")
+                contact = st.text_input("ช่องทางติดต่อ (เบอร์/จุดประชาสัมพันธ์)")
             
-            submitted = st.form_submit_button("ส่งข้อมูล")
+            desc = st.text_area("รายละเอียดสภาพของ")
+            
+            submitted = st.form_submit_button("บันทึกการเจอของ")
             if submitted:
                 if name and contact:
                     add_item("เก็บได้ (Found)", name, category, desc, loc, contact)
@@ -231,14 +264,14 @@ def main():
     elif menu == "เกี่ยวกับเรา":
         st.subheader("💎 เกี่ยวกับ LuxeFinder")
         st.write("""
-        LuxeFinder คือแพลตฟอร์มกลางสำหรับแจ้งของหายและของที่เก็บได้ โดยมุ่งเน้นความสวยงาม ใช้งานง่าย และทันสมัย 
+        **LuxeFinder** คือเว็บแอปพลิเคชันสำหรับเป็นสื่อกลางในการติดตามของหายและส่งคืนของที่เก็บได้
         
-        **ฟีเจอร์หลัก:**
-        - ดีไซน์สวยงาม สบายตา (Dark Mode Luxury)
-        - ค้นหาได้ง่าย
-        - ระบบแจ้งเตือน Real-time (ในอนาคต)
+        **สถานะระบบ:**
+        - ✅ Core System: Online
+        - ✅ Database: Session Storage (Reset เมื่อรีเฟรช)
+        - ✅ Theme: Vivid Luxury v1.2
         """)
-        st.info("Developed with ❤️ using Python & Streamlit")
+        st.warning("หมายเหตุ: นี่เป็นเวอร์ชัน Demo ข้อมูลจะหายไปเมื่อปิดเบราว์เซอร์ หากต้องการระบบฐานข้อมูลถาวร ต้องเชื่อมต่อกับ Firebase หรือ Google Sheets เพิ่มเติม")
 
 if __name__ == "__main__":
     main()
